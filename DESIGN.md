@@ -170,7 +170,7 @@ Cool, low-chroma graphite neutrals with one blue-violet accent and a small set o
 - **Violet** (`violet`): JSON keys, JWT claim tags, and the debug log level.
 
 ### Tertiary
-- **Status set**: Ok Green (`ok-green`) for valid, copied and the autosave dot; Warn Amber (`warn-amber`) for warnings and dropped-save notices; Error Rose (`error-rose`) for errors, expired claims and hot fields; Info Blue (`info-blue`) for the info log level. Syntax Teal and Syntax Orange colour JSON booleans and numbers.
+- **Status set**: Ok Green (`ok-green`) for valid, copied and the autosave dot; Warn Amber (`warn-amber`) for warnings, dropped-save notices and find-in-tree matches (an 8% wash per match, 18% on the current one, 45% `mark` behind the matched text); Error Rose (`error-rose`) for errors, expired claims and hot fields; Info Blue (`info-blue`) for the info log level. Syntax Teal and Syntax Orange colour JSON booleans and numbers.
 
 ### Neutral
 - **Canvas** (`canvas`): the main content background.
@@ -265,7 +265,7 @@ Soft filled, never outlined.
 - **Editor panes:** borderless, transparent textareas, 14px 16px padding, mono 12.5px/1.6.
 
 ### Navigation
-- **Sidebar:** sidebar fill; group names 11px/600 dim; items 32px with a 16px lucide icon in dim, hover fill on hover; the active item takes the iris wash, full ink, and an iris icon.
+- **Sidebar:** sidebar fill, groups Debug / Data / Convert / Code / Security; group names 11px/600 dim; items 32px with a 16px lucide icon in dim, hover fill on hover; the active item takes the iris wash, full ink, and an iris icon.
 - **Find button:** a control-filled 32px field with a ⌘K keycap.
 - **Rail:** 60px, icons only, group names collapse into hairlines.
 - **Phone:** a top bar; the find button shows the current tool and opens the picker.
@@ -294,6 +294,21 @@ Mono 12.5px cells, 32px tall, hairline grid, faint zebra (2.5% ink), sticky surf
 ### Key/Value Card
 One surface card, rows divided by hairlines: a dim label column and a mono value (Time at 14.5px, clickable to copy, iris on hover, green once copied; JWT claim tags in violet on a 3% ink wash). JWT time claims are separate rounded rows ending in a status: a 7px dot and 600 text in green or rose.
 
+### Transaction Timeline (Logs › txns)
+One 8px surface card per transaction id. Head: the id in mono, the id key in dim, an outcome pill (ok green, recovered amber, failed rose; 12% wash, full-colour text), then dim meta: event count, total span, and the gateway path joined by →. Below, a 1px hairline track with a 7px level-coloured dot per event placed by time offset. Steps are 30px mono rows: a dim `+offset`, a level dot, the bold action and message, and the latency bar on the right. The first failure takes a 7% rose wash, a 2px rose left rule and a small rose "first failure" tag.
+
+### Latency Bar
+A 4px rounded bar, log-scaled to the largest latency in view, beside the formatted value (`281 ms`, `28.0 s`) in dim mono. Rose from 2 s, amber from 1 s, iris below that. Text only on phone.
+
+### JSON Tree
+Mono 12.5px rows, 26px tall (32px on phone), indented 18px per level with hairline indent guides. A 16px chevron rotates 90° when open. Keys in violet, array indices in dim, values in the syntax colours, `null` italic dim. A folded node shows a dim one-line preview (`{a, b, c, …}`); every container carries a small surface-2 count pill (`4 keys`, `2 items`), and a node decoded from a JSON string adds an iris-wash "decoded string" pill. Hover fills the row and reveals 22px icon actions (copy value, copy path, filter to node) at the right; the selected row takes the iris wash with a 2px iris inset left edge, plus a 1px iris inset ring when the tree has keyboard focus. A footer strip shows the selected path in iris mono with copy actions. A find field and a `depth 0 1 2 3 all` segmented control sit in a bar above.
+
+### Time Chip
+An 18px pill after any value that reads as a timestamp, with an 11px clock icon and a relative time (`2 hours ago`, `in 1 day`) at 10.5px/500. Past is surface-2 with dim text; future is the iris wash with iris text. The title holds local and UTC time; click opens the Time tool with the value.
+
+### Inline Decode Line
+Under a field in an opened log entry: one dim 11.5px line (`JWT · HS256 · sub … · exp in 59 minutes`, or local time · relative) with a link-style iris action ("open in JWT", "open in Time").
+
 ## Do's and Don'ts
 
 ### Do:
@@ -308,7 +323,7 @@ One surface card, rows divided by hairlines: a dim label column and a mono value
 
 ### Don't:
 - **Don't** add a second accent or use iris as decoration.
-- **Don't** put solid status-coloured blocks or coloured left-edge stripes on rows or cards.
+- **Don't** put solid status-coloured blocks or coloured left-edge stripes on rows or cards. The only edge marks are the 2px rule on the first-failure timeline step and on the selected JSON tree row, each paired with a wash.
 - **Don't** add uppercase tracked labels or headings; the level badge is the only uppercase text.
 - **Don't** shadow resting cards; use a hairline and a fill.
 - **Don't** reintroduce Flight Strip Bay vocabulary (strips, holders, bay racks, edge bars).

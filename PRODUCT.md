@@ -22,19 +22,19 @@ A private, offline developer toolbox. It replaces the dozen single-purpose websi
 - Inputs are real log files downloaded from internal log tooling, UAT/VPN API responses, and tokens.
 
 ## Capabilities and Constraints
-- 21 tools in a registry (`src/lib/tools.ts`), grouped Data / Convert / Code / Security, built with Svelte 5 + Vite + TS.
+- 22 tools in a registry (`src/lib/tools.ts`), grouped Debug / Data / Convert / Code / Security, built with Svelte 5 + Vite + TS. Pasting with nothing focused routes the text to the matching tool.
 - **Must never break:**
   - The offline single file: `npm run single` produces one self-contained HTML that works with no server.
   - Nothing leaves the tab: no third-party servers, analytics or CDN fetches for user data.
   - Phone use: usable, not merely viewable, on a phone over the LAN.
-- Open decision: an API client with workflows (Chrome extension vs local helper) is undecided.
+- API client (decided): requests go out only when the owner presses send or runs a workflow, straight from the browser, or through the optional local helper `node scripts/proxy.mjs` (127.0.0.1 only, refuses other web origins) when CORS blocks the browser. No Chrome extension.
 
 ## Evidence on Hand
 - Real usage: Euler API log exports (e.g. `RUPAY_RESPONSE_DECODE_FAILED` investigations).
 - No testimonials or users beyond the owner; don't fabricate any.
 
 ## Product Principles
-1. Privacy is the product. Any feature that would send data off the machine is out.
+1. Privacy is the product. Nothing is sent off the machine on devbox's own initiative; the only outbound traffic is a request the owner explicitly sends from the API client.
 2. Tuned to the owner's real debugging work over generic coverage.
 3. It always works: offline, from one file, on laptop and phone.
 4. It remembers. Losing typed or pasted input is a bug.
