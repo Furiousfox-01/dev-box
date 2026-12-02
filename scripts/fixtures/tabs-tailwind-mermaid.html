@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pre-Auth Payment Flows - HLD Visualizer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>
+tailwind.config = { theme: { extend: { colors: { brand: { 50:'#eff6ff',100:'#dbeafe',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',900:'#1e3a8a' } }, fontFamily: { sans: ['Inter','sans-serif'] } } } }
+mermaid.initialize({ startOnLoad: true, theme: 'default', sequence: { actorMargin: 50, messageMargin: 40, boxMargin: 10, useMaxWidth: true } });
+</script>
+<style>
+.tab-content{position:absolute;visibility:hidden;opacity:0;transition:opacity .2s ease-in-out;top:0;left:0;width:100%;}
+.tab-content.active{position:relative;visibility:visible;opacity:1;}
+.mermaid{width:100%;overflow-x:auto;display:flex;justify-content:center;}
+</style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen antialiased">
+<header class="bg-white border-b border-gray-200 shadow-sm"><div class="max-w-7xl mx-auto px-4 py-4"><h1 class="text-xl font-bold text-gray-900">Pre-Auth Payment Flow</h1></div></header>
+<main class="max-w-7xl mx-auto px-4 py-8">
+<nav class="flex space-x-8">
+<button onclick="switchTab('overview')" id="tab-overview" class="border-brand-500 text-brand-600 py-4 border-b-2">Overview</button>
+<button onclick="switchTab('preauth')" id="tab-preauth" class="border-transparent text-gray-500 py-4 border-b-2">1. Pre-Auth</button>
+<button onclick="switchTab('incremental')" id="tab-incremental" class="border-transparent text-gray-500 py-4 border-b-2">2. Incremental</button>
+</nav>
+<div class="relative w-full">
+<div id="content-overview" class="tab-content active bg-white rounded-lg shadow p-6"><h2 class="text-2xl font-bold">System Architecture & Flows</h2></div>
+<div id="content-preauth" class="tab-content bg-white rounded-lg shadow p-6"><h2 class="text-2xl font-bold">Pre-Auth / Final Auth</h2>
+<div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant M as Merchant
+    participant T as euler-api-txns
+    M->>T: POST /orders (pre_auth_flow: REQUIRED)
+    alt Eligible
+        T-->>M: AUTHORIZED
+    else Not Eligible
+        T-->>M: CHARGED
+    end
+</div></div>
+<div id="content-incremental" class="tab-content bg-white rounded-lg shadow p-6"><h2 class="text-2xl font-bold">Incremental</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant M as Merchant
+    participant T as euler-api-txns
+    M->>T: PUT /txns/auth-modification
+    T-->>M: 200 SUCCESS
+</div></div>
+</div></main>
+<script>
+function switchTab(tabId){const tabs=['overview','preauth','incremental'];
+tabs.forEach(t=>{const b=document.getElementById(`tab-${t}`);if(t===tabId){b.classList.add('border-brand-500','text-brand-600');b.classList.remove('border-transparent','text-gray-500')}else{b.classList.remove('border-brand-500','text-brand-600');b.classList.add('border-transparent','text-gray-500')}});
+tabs.forEach(t=>{const c=document.getElementById(`content-${t}`);if(t===tabId)c.classList.add('active');else c.classList.remove('active')})}
+</script>
+</body></html>

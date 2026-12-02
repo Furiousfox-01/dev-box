@@ -1,0 +1,44 @@
+{
+  "name": "devbox-svelte",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "single": "SINGLE=1 vite build --outDir dist-single",
+    "preview": "vite preview",
+    "serve": "node scripts/lanqr.mjs 5173 && vite --host --strictPort --port 5173",
+    "qr": "node scripts/lanqr.mjs",
+    "serve:bg": "vite --host --strictPort --port 5173 > /tmp/devbox-serve.log 2>&1 & echo $! > /tmp/devbox-serve.pid && sleep 2 && node scripts/lanqr.mjs 5173",
+    "serve:stop": "kill $(cat /tmp/devbox-serve.pid 2>/dev/null) 2>/dev/null; rm -f /tmp/devbox-serve.pid; echo stopped",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
+    "test": "node --test \"scripts/*.check.ts\"",
+    "e2e": "npm run single && node scripts/e2e.mjs"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.0",
+    "@tsconfig/svelte": "^5.0.8",
+    "@types/node": "^24.13.3",
+    "playwright-core": "1.49",
+    "svelte": "^5.57.0",
+    "svelte-check": "^4.7.6",
+    "typescript": "~6.0.2",
+    "vite": "^8.3.0",
+    "vite-plugin-singlefile": "^2.3.3"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@lucide/svelte": "^1.82.0",
+    "fflate": "^0.8.3",
+    "highlight.js": "^11.12.0",
+    "jq-wasm": "^3.0.0-jq-1.8.2",
+    "jsqr": "^1.4.0",
+    "mermaid": "^12.2.0",
+    "qrcode-generator": "^2.0.4",
+    "smol-toml": "^1.9.1",
+    "sql-formatter": "^15.9.0",
+    "yaml": "^2.9.1"
+  }
+}

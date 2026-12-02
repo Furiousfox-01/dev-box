@@ -1,0 +1,18 @@
+// run: node scripts/markdown.check.ts   (Markdown extras: highlight, tasks, callouts, code)
+import assert from 'node:assert/strict'
+const { markdownToHtml: md } = await import('../src/lib/markdown.ts')
+
+assert.match(md('a ==hot== b'), /<mark>hot<\/mark>/, '==mark==')
+const tasks = md('- [ ] todo\n- [x] done')
+assert.match(tasks, /<li class="md-task"><input type="checkbox" disabled> todo/)
+assert.match(tasks, /<input type="checkbox" disabled checked> done/)
+const note = md('> [!WARNING]\n> careful *now*')
+assert.match(note, /<div class="md-callout md-warning"><p class="md-callout-title">Warning<\/p><p>careful <em>now<\/em><\/p><\/div>/)
+assert.match(md('> plain'), /^<blockquote>/, 'ordinary quotes stay quotes')
+const code = md('```ts\nconst a: number = 1 // x\n```')
+assert.match(code, /data-lang="ts"><code class="hljs">/)
+assert.match(code, /<span class="hljs-keyword">const<\/span>/, 'keywords highlighted')
+assert.match(code, /<span class="hljs-comment">\/\/ x<\/span>/)
+assert.match(md('```text\n<b>x</b>\n```'), /&lt;b&gt;x&lt;\/b&gt;/, 'plain text is escaped, not highlighted')
+assert.doesNotMatch(md('```haskell\nmain = putStrLn "<script>"\n```'), /<script>/, 'code never injects markup')
+console.log('markdown ok')
