@@ -1,0 +1,42 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+# `npm run single` output: rebuilt from source (remove this line to commit the one-file build)
+dist-single
+*.local
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+
+# Test artifacts (Playwright)
+test-results
+playwright-report
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Claude Code / AI tooling (local only)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.impeccable/
+docs/superpowers/
