@@ -1,5 +1,5 @@
 import type { Component } from 'svelte'
-import { ArrowLeftRight, Binary, BookOpen, Braces, CalendarClock, CaseSensitive, Clock, CodeXml, Database, FileText, GitCompare, Hash as HashIcon, KeyRound, Link, QrCode, Regex as RegexIcon, ScrollText, Send, Shapes, Sheet, Table2, Workflow } from '@lucide/svelte'
+import { ArrowLeftRight, Binary, BookOpen, Braces, CalendarClock, CaseSensitive, Clock, CodeXml, Database, FileText, GitCompare, Hash as HashIcon, KeyRound, Link, LockKeyhole, QrCode, Regex as RegexIcon, ScrollText, Send, Shapes, Sheet, Table2, Workflow } from '@lucide/svelte'
 import Markdown from '../tools/Markdown.svelte'
 import Diff from '../tools/Diff.svelte'
 import Logs from '../tools/Logs.svelte'
@@ -22,6 +22,7 @@ import Cron from '../tools/Cron.svelte'
 import Text from '../tools/Text.svelte'
 import Xlsx from '../tools/Xlsx.svelte'
 import Api from '../tools/Api.svelte'
+import Keys from '../tools/Keys.svelte'
 
 /** A tool is a self-contained Svelte component plus registry metadata.
  *  Adding a tool = import it and add one entry here. Nothing else changes:
@@ -60,4 +61,5 @@ export const tools: Tool[] = [
   { id: 'cron', name: 'Cron', icon: CalendarClock, group: 'Code', desc: 'explain a cron expression · next run times', component: Cron },
   { id: 'mermaid', name: 'Mermaid', icon: Workflow, group: 'Code', desc: 'live diagram editor · export SVG / PNG', component: Mermaid },
   { id: 'hash', name: 'Hash / UUID', icon: HashIcon, group: 'Security', desc: 'SHA & HMAC · UUID v4/v7 · random strings', component: Hash },
+  { id: 'keys', name: 'Keys', icon: LockKeyhole, group: 'Security', desc: 'inspect & convert RSA / EC / Ed25519 keys · extract the public key · check a pair · RSA encrypt / decrypt · generate', component: Keys },
 ]

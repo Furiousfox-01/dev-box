@@ -19,6 +19,8 @@ export function sniff(text: string): Sniffed | null {
   const s = text.trim()
   if (!s) return null
 
+  if (/^-----BEGIN [A-Z0-9 ]*(KEY|CERTIFICATE)-----/.test(s)) return { tool: 'keys', label: 'PEM key' }
+
   if (/^(bearer\s+)?eyJ[\w-]*\.[\w-]+\.[\w-]*$/i.test(s)) return { tool: 'jwt', label: 'JWT' }
 
   const lines = s.split(/\r?\n/).filter((l) => l.trim())

@@ -7,6 +7,8 @@ const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwiZXhwIjoxNzAwMDAwMDAwfQ.sig_-x'
 
 assert.equal(tool(jwt), 'jwt')
 assert.equal(tool('Bearer ' + jwt), 'jwt')
+assert.equal(tool('-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----'), 'keys')
+assert.equal(tool('-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----'), 'keys')
 assert.equal(tool('{"a":1}\n{"a":2}\n{"b":3}'), 'logs', 'ndjson')
 assert.equal(tool('2024-01-01 INFO started\n2024-01-01 ERROR boom\n2024-01-01 WARN slow'), 'logs', 'level lines')
 assert.equal(tool('{\n  "a": 1,\n  "b": [1, 2]\n}'), 'json', 'pretty object is json, not logs')
