@@ -2,7 +2,7 @@
   import Copy from '../components/Copy.svelte'
   import { take } from '../lib/ui.svelte'
   import { cleared } from '../lib/toast.svelte'
-  import { GEN, PADS, b64, decrypt, decryptJwe, encrypt, encryptJwe, JWE_ENC, hex, isJwe, fingerprint, generate, loadKey, outputs, samePair, type Fingerprint, type GenAlg, type Key, type Pad, type Out } from '../lib/keys'
+  import { GEN, PADS, b64, decrypt, encrypt, encryptJwe, JWE_ENC, hex, isJwe, isJws, openToken, fingerprint, generate, loadKey, outputs, samePair, type Fingerprint, type GenAlg, type Key, type Pad, type Out } from '../lib/keys'
 
   // deliberately NOT saved by the session feature: these are credentials
   type Info = { key: Key; fp: Fingerprint; outs: Out[] }
@@ -19,7 +19,9 @@
 
   $effect(() => {
     const t = take('keys')
-    if (t !== null) (mode = 'inspect'), (input = t)
+    if (t === null) return
+    if (isJwe(t) || isJws(t)) (mode = 'crypt'), (dir = 'decrypt'), (msg = t)
+    else (mode = 'inspect'), (input = t)
   })
 
   const describe = async (key: Key): Promise<Info> => ({ key, fp: await fingerprint(key), outs: await outputs(key) })
@@ -87,9 +89,15 @@
         const out = await encrypt(r.info.key, p, new TextEncoder().encode(m))
         return { ok: true as const, text: f === 'hex' ? hex(out) : b64(out), note: `ciphertext · ${f} · ${out.length} bytes` }
       }
-      const jwe = isJwe(m) ? await decryptJwe(r.info.key, m) : null
-      const out = jwe ? jwe.payload : await decrypt(r.info.key, p, m)
-      const via = jwe ? `JWE ${jwe.header.alg} + ${jwe.header.enc} · ` : ''
+      const tok = await openToken(r.info.key, m)
+      if (tok) {
+        const v = tok.value
+        let t = typeof v === 'string' ? v : JSON.stringify(v, null, 2)
+        if (typeof v === 'string') try { t = JSON.stringify(JSON.parse(v), null, 2) } catch {}
+        return { ok: true as const, text: t, note: tok.steps.join(' → ') }
+      }
+      const out = await decrypt(r.info.key, p, m)
+      const via = ''
       try {
         const t = new TextDecoder('utf-8', { fatal: true }).decode(out)
         let pretty = t
@@ -196,13 +204,13 @@
       <div class="msgline" class:err={c.res && !c.res.ok}>{c.res ? (c.res.ok ? summary(c.res.info.key) : c.res.err) : ''}</div>
     </div>
     <div class="pane">
-      <div class="pane-label">{dir === 'encrypt' ? 'message (UTF-8 text)' : 'ciphertext (base64, hex or a JWE token)'}</div>
+      <div class="pane-label">{dir === 'encrypt' ? 'message (UTF-8 text)' : 'ciphertext (base64, hex, JWE or JWS)'}</div>
       <textarea class="half" bind:value={msg} spellcheck="false" placeholder={dir === 'encrypt' ? 'text to encrypt…' : 'ciphertext to decrypt…'}></textarea>
       <div class="pane-label">{cOut?.ok ? cOut.note : 'result'}<span class="grow"></span>
         {#if cOut?.ok}<button class="btn sm" onclick={flip}>{dir === 'encrypt' ? 'decrypt this' : 'encrypt this'}</button><Copy text={cOut.text} />{/if}
       </div>
       <pre class="cout" class:err={cOut && !cOut.ok}>{cOut ? (cOut.ok ? cOut.text : cOut.err) : ''}{#if cOut && !cOut.ok && cOut.err.includes('choose JWE')}<button class="btn sm switch" onclick={() => (fmt = 'JWE')}>switch to JWE</button>{/if}</pre>
-      <div class="msgline">RSA only · {dir === 'encrypt' ? (fmt === 'JWE' ? `JWE: ${enc === 'A128GCM' ? 'AES-128' : 'AES-256'}-GCM content, key wrapped with the chosen padding · any size` : 'output differs every run (random padding); that is expected') : (isJwe(msg) ? 'JWE detected · padding comes from its header' : 'pick the padding the sender used')}</div>
+      <div class="msgline">RSA only · {dir === 'encrypt' ? (fmt === 'JWE' ? `JWE: ${enc === 'A128GCM' ? 'AES-128' : 'AES-256'}-GCM content, key wrapped with the chosen padding · any size` : 'output differs every run (random padding); that is expected') : (isJwe(msg) || isJws(msg) ? 'token detected · layers are opened in order, padding comes from each JWE header' : 'pick the padding the sender used')}</div>
     </div>
   </div>
 {:else}

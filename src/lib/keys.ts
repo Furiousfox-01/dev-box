@@ -335,8 +335,11 @@ export async function decryptJwe(k: Key, text: string): Promise<{ header: Record
   if (!pad) throw new Error(`JWE alg "${header.alg}" is not supported (RSA-OAEP-256, RSA-OAEP, RSA1_5)`)
   if (!/^A(128|256)GCM$/.test(header.enc)) throw new Error(`JWE enc "${header.enc}" is not supported (A128GCM, A256GCM)`)
   let cek: Uint8Array
+  const wrapped = unb64(ek)
+  const { len } = await rsaJwk(k, true)
+  if (wrapped.length !== len) throw new Error(`this JWE was encrypted for an RSA ${wrapped.length * 8} key; the private key here is ${k.alg}${header.kid ? ` (JWE key id "${header.kid}")` : ''}`)
   try {
-    cek = await rsaDecrypt(k, pad, unb64(ek))
+    cek = await rsaDecrypt(k, pad, wrapped)
   } catch (e) {
     throw new Error(`could not unwrap the JWE content key with this private key (${e instanceof Error ? e.message : e})`)
   }
@@ -362,4 +365,74 @@ export async function encryptJwe(k: Key, pad: Pad, msg: Uint8Array, enc: (typeof
   const key = await subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt'])
   const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: utf8(h) }, key, msg as BufferSource))
   return [h, b64u(await encrypt(k, pad, cek)), b64u(iv), b64u(ct.slice(0, -16)), b64u(ct.slice(-16))].join('.')
+}
+
+/* ---------- nested tokens: JWS ⊃ JSON ⊃ JWE, JWE ⊃ JWS, … ---------- */
+
+const jsonOf = (s: string): Record<string, unknown> | null => {
+  try {
+    const v = JSON.parse(new TextDecoder().decode(unb64(s)))
+    return v && typeof v === 'object' ? v : null
+  } catch {
+    return null
+  }
+}
+
+/** Compact JWS: three parts and a header carrying an alg. */
+export const isJws = (s: string) => {
+  const p = s.trim().split('.')
+  return p.length === 3 && /^[\w-]+$/.test(p[0]) && /^[\w-]*$/.test(p[1]) && /^[\w-]*$/.test(p[2]) && typeof jsonOf(p[0])?.alg === 'string'
+}
+
+const text = (b: Uint8Array) => {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(b)
+  } catch {
+    return hex(b)
+  }
+}
+
+/** Peel every layer: decrypt JWEs with `k`, decode JWS payloads (signatures NOT verified), and look inside JSON
+ *  string fields that hold tokens, swapping each for what it opens to. null when `input` is not a token. */
+export async function openToken(k: Key, input: string): Promise<{ steps: string[]; value: unknown } | null> {
+  const t = input.trim()
+  if (!isJwe(t) && !isJws(t)) return null
+  const steps: string[] = []
+  const open = async (s: string, depth: number, at: string): Promise<unknown> => {
+    if (depth > 6) return s
+    const v = s.trim()
+    if (isJwe(v)) {
+      let r
+      try {
+        r = await decryptJwe(k, v)
+      } catch (e) {
+        throw new Error(`${at ? at + ': ' : ''}${e instanceof Error ? e.message : e}`)
+      }
+      steps.push(`${at ? at + ' → ' : ''}JWE ${r.header.alg} + ${r.header.enc}`)
+      return open(text(r.payload), depth + 1, '')
+    }
+    if (isJws(v)) {
+      const [h, p] = v.split('.')
+      steps.push(`${at ? at + ' → ' : ''}JWS ${jsonOf(h)!.alg} (signature not verified)`)
+      return open(text(unb64(p)), depth + 1, '')
+    }
+    let j: unknown
+    try {
+      j = JSON.parse(v)
+    } catch {
+      return s
+    }
+    const walk = async (x: unknown, path: string): Promise<unknown> => {
+      if (typeof x === 'string' && (isJwe(x) || isJws(x))) return open(x, depth + 1, path)
+      if (Array.isArray(x)) return Promise.all(x.map((y, i) => walk(y, `${path}[${i}]`)))
+      if (x && typeof x === 'object') {
+        const o: Record<string, unknown> = {}
+        for (const [key, y] of Object.entries(x)) o[key] = await walk(y, path ? `${path}.${key}` : key)
+        return o
+      }
+      return x
+    }
+    return walk(j, '')
+  }
+  return { steps, value: await open(t, 0, '') }
 }

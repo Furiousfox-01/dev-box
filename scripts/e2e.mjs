@@ -88,6 +88,12 @@ ok((await page.locator('table:visible').innerText()).includes('1970-01-20'), 'Ti
 await nav('Columns')
 await page.click('button:visible:text-is("sample")')
 ok((await page.locator('tbody tr:visible').count()) === 4, 'Columns parses the sample (4 rows)')
+await nav('Base64 / Hex')
+await box().fill('"eyJvcmRlcklkIjoiT1JEXzEiLCJ1cmwiOiJodHRwczovL3guaW8_YT0xIn0"')
+ok((await page.locator('.seg button.active:visible').innerText()).includes('base64url'), 'Base64 auto-detects quoted base64url')
+ok((await page.locator('.outs:visible').innerText()).includes('"orderId": "ORD_1"'), 'Base64 shows decoded JSON pretty-printed')
+await box().fill('')
+await nav('Columns')
 
 // jq over a pasted JSON doc — the engine is inlined, so this must work offline from file://
 const ES = JSON.stringify({ hits: { hits: [

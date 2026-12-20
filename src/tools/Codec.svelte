@@ -1,16 +1,25 @@
 <script lang="ts">
-  import { take } from '../lib/ui.svelte'
+  import { take, send } from '../lib/ui.svelte'
   import { cleared } from '../lib/toast.svelte'
   import { copy } from '../lib/clipboard'
-  import { toBytes, toB64, toHex, toText, b64url, type Kind } from '../lib/codec'
+  import { toBytes, toB64, toHex, toText, b64url, detect, unwrap, type Kind } from '../lib/codec'
   import { restored, track } from '../lib/session'
 
-  const r = restored<{ input: string; kind: Kind }>('codec')
+  type Mode = Kind | 'auto'
+  const r = restored<{ input: string; mode: Mode }>('codec')
   let input = $state(r?.input ?? '')
   $effect(() => { const t = take('codec'); if (t !== null) input = t })
-  let kind: Kind = $state(r?.kind ?? 'text')
+  let mode: Mode = $state(r?.mode ?? 'auto')
   let copiedKey = $state('')
-  $effect(() => track('codec', { input, kind }))
+  $effect(() => track('codec', { input, mode }))
+
+  const seen = $derived(input ? detect(input) : null)
+  const kind: Kind = $derived(mode === 'auto' ? (seen?.kind ?? 'text') : mode)
+  /** dot-separated base64url parts: a JWT / JWS (3) or JWE (5); those have their own tabs */
+  const token = $derived.by(() => {
+    const p = unwrap(input).replace(/^bearer\s+/i, '').split('.')
+    return (p.length === 3 || p.length === 5) && p.every((x) => /^[\w-]*$/.test(x)) && p[0].startsWith('eyJ') ? p.length : 0
+  })
 
   const res = $derived.by(() => {
     if (!input) return null
@@ -18,9 +27,12 @@
       const b = toBytes(input, kind)
       const text = toText(b)
       const b64 = toB64(b)
+      let json = ''
+      if (kind !== 'text' && text && /^\s*[[{]/.test(text)) try { json = JSON.stringify(JSON.parse(text), null, 2) } catch {}
       return {
         err: '',
         bytes: b.length,
+        json,
         rows: [
           { k: 'text', v: text ?? '', note: text === null ? 'not valid UTF-8' : '', as: 'text' as Kind },
           { k: 'base64', v: b64, note: '', as: 'base64' as Kind },
@@ -41,15 +53,15 @@
   }
   function useAsInput(v: string, as: Kind) {
     input = v
-    kind = as
+    mode = as
   }
 </script>
 
 <div class="toolbar">
   <div class="seg">
     <span class="lbl">input is</span>
-    {#each ['text', 'base64', 'hex'] as k}
-      <button class:active={kind === k} onclick={() => (kind = k as Kind)}>{k}</button>
+    {#each ['auto', 'text', 'base64', 'hex'] as k}
+      <button class:active={mode === k} onclick={() => (mode = k as Mode)}>{k === 'auto' && mode === 'auto' && seen ? `auto · ${seen.label}` : k}</button>
     {/each}
   </div>
   <button class="btn" onclick={() => (input = 'héllo ✓ devbox')}>sample</button>
@@ -62,11 +74,27 @@
   <div class="pane">
     <div class="pane-label">input</div>
     <textarea bind:value={input} spellcheck="false" placeholder="paste text, base64 / base64url, or hex (0x / spaces / colons ok)…"></textarea>
-    <div class="msgline" class:err={!!res?.err}>{res?.err ?? ''}</div>
+    <div class="msgline" class:err={!!res?.err && !token}>
+      {#if token}
+        {token === 5 ? 'JWE token' : 'JWT / JWS token'} (dot-separated base64url parts)
+        <button class="btn sm" onclick={() => send(token === 5 ? 'keys' : 'jwt', input.trim())}>open in {token === 5 ? 'Keys' : 'JWT'}</button>
+      {:else}{res?.err ?? ''}{/if}
+    </div>
   </div>
   <div class="pane">
     <div class="pane-label">output</div>
     <div class="outs">
+      {#if res?.json}
+        <div class="row">
+          <div class="head">
+            <span>decoded JSON</span>
+            <span class="grow"></span>
+            <button class="btn sm" class:copied={copiedKey === 'json'} onclick={() => copyRow('json', res.json)}>{copiedKey === 'json' ? 'copied ✓' : 'copy'}</button>
+            <button class="btn sm" onclick={() => send('json', res.json)}>open in JSON</button>
+          </div>
+          <pre>{res.json}</pre>
+        </div>
+      {/if}
       {#each res?.rows ?? [] as row (row.k)}
         <div class="row">
           <div class="head">

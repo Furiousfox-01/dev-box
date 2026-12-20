@@ -10,9 +10,17 @@ export function toB64(bytes: Uint8Array): string {
   return btoa(s)
 }
 
-/** Accepts standard or url-safe base64, with or without padding and whitespace. */
+/** Peel what base64 usually arrives wrapped in: quotes, a data: URL, JSON `\/` or `\n` escapes, %-encoding. */
+export function unwrap(s: string): string {
+  let t = s.trim().replace(/^(['"`])([\s\S]*)\1,?$/, '$2').replace(/^data:[^,]*;base64,/i, '')
+  t = t.replace(/\\[rn]/g, '').replace(/\\\//g, '/')
+  if (/%[0-9a-f]{2}/i.test(t)) try { t = decodeURIComponent(t) } catch {}
+  return t
+}
+
+/** Accepts standard or url-safe base64, with or without padding and whitespace, wrapped or not (see unwrap). */
 export function fromB64(s: string): Uint8Array {
-  let t = s.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
+  let t = unwrap(s).replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/')
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(t) || t.length % 4 === 1) throw new Error('not valid base64')
   t += '='.repeat((4 - (t.length % 4)) % 4)
   return Uint8Array.from(atob(t), (c) => c.charCodeAt(0))
@@ -27,6 +35,24 @@ export function fromHex(s: string): Uint8Array {
 }
 
 export const b64url = (b64: string) => b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+/** Best guess at what a paste is: hex, base64 (url-safe or not), else text. */
+export function detect(input: string): { kind: Kind; label: string } {
+  const t = unwrap(input).replace(/\s+/g, '')
+  if (/^(0x)?([0-9a-f]{2}[:-]?)+$/i.test(t) && (/[:-]|^0x/i.test(t) || (/\d/.test(t) && t.length >= 8)))
+    return { kind: 'hex', label: 'hex' }
+  if (t.length >= 4 && /^[A-Za-z0-9+/_-]+={0,2}$/.test(t)) {
+    try {
+      const b = fromB64(t)
+      const txt = toText(b)
+      const printable = txt !== null && [...txt].every((c) => c >= ' ' || '\n\r\t'.includes(c))
+      // short words like "test" are valid base64 too: trust it only if it decodes to clean text or is long and mixed
+      if (printable || (t.length >= 16 && /[\d+/_-]|[A-Z].*[a-z]|[a-z].*[A-Z]/.test(t)))
+        return { kind: 'base64', label: /[-_]/.test(t) ? 'base64url' : 'base64' }
+    } catch {}
+  }
+  return { kind: 'text', label: 'text' }
+}
 
 export function toBytes(input: string, kind: Kind): Uint8Array {
   return kind === 'text' ? enc.encode(input) : kind === 'base64' ? fromB64(input) : fromHex(input)

@@ -116,7 +116,7 @@ assert.equal(new TextDecoder().decode(got.payload), body, 'node JWE decrypts')
 const z = await decryptJwe(k, nodeJwe(deflateRawSync(body), { alg: 'RSA-OAEP-256', enc: 'A256GCM', zip: 'DEF' }, 256))
 assert.equal(new TextDecoder().decode(z.payload), body, 'zip DEF inflates')
 await assert.rejects(decryptJwe(k, tok.replace(/\.([\w-])([\w-]*)$/, (_, a, b) => '.' + (a === 'A' ? 'B' : 'A') + b)), /integrity/)
-await assert.rejects(decryptJwe(ec, tok), /unwrap/)
+await assert.rejects(decryptJwe(ec, tok), /use an RSA key/)
 for (const pad of PADS) {
   const mine = await encryptJwe(pubOnly, pad, utf8big)
   assert.deepEqual((await decryptJwe(k, mine)).payload, utf8big, 'JWE round trip ' + pad)
@@ -124,4 +124,22 @@ for (const pad of PADS) {
 const t128 = await encryptJwe(pubOnly, 'RSA-OAEP SHA-256', msg, 'A128GCM')
 assert.equal(JSON.parse(Buffer.from(t128.split('.')[0], 'base64url').toString()).enc, 'A128GCM')
 assert.deepEqual((await decryptJwe(k, t128)).payload, msg, 'A128GCM round trip')
+
+// Click to Pay shape: JWS(RS256) { encryptedPayload: JWE(RSA-OAEP-256, A128GCM), maskedCard } opens in one go
+import { createSign } from 'node:crypto'
+import { openToken, isJws } from '../src/lib/keys.ts'
+const signer = generateKeyPairSync('rsa', { modulusLength: 2048 })
+const card = { token: '5204730000006257', expiry: '12/32' }
+const inner = nodeJwe(Buffer.from(JSON.stringify(card)), { kid: 'agentpay', enc: 'A128GCM', alg: 'RSA-OAEP-256' })
+const jh = u(Buffer.from(JSON.stringify({ iss: 'https:\\/\\/mastercard.com', alg: 'RS256', kid: 'mc' })))
+const jp = u(Buffer.from(JSON.stringify({ srcCorrelationId: 'c1', encryptedPayload: inner, maskedCard: { panLastFour: '4595' } })))
+const jws = `${jh}.${jp}.${u(createSign('RSA-SHA256').update(jh + '.' + jp).sign(signer.privateKey))}`
+assert.ok(isJws(jws) && !isJws(inner) && !isJws('a.b.c'))
+const opened = await openToken(k, jws)
+assert.deepEqual(opened!.steps, ['JWS RS256 (signature not verified)', 'encryptedPayload → JWE RSA-OAEP-256 + A128GCM'])
+assert.deepEqual((opened!.value as any).encryptedPayload, card, 'field replaced by its decrypted JSON')
+assert.equal((opened!.value as any).maskedCard.panLastFour, '4595', 'other fields kept')
+assert.equal(await openToken(k, c64), null, 'raw ciphertext is not a token')
+const k4096 = await loadKey(generateKeyPairSync('rsa', { modulusLength: 3072 }).privateKey.export({ type: 'pkcs8', format: 'pem' }) as string)
+await assert.rejects(openToken(k4096, jws), /encryptedPayload: this JWE was encrypted for an RSA 2048 key; the private key here is RSA 3072 \(JWE key id "agentpay"\)/)
 console.log('keys ok')

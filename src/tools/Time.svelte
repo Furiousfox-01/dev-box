@@ -2,7 +2,7 @@
   import { take } from '../lib/ui.svelte'
   import { cleared } from '../lib/toast.svelte'
   import { copy } from '../lib/clipboard'
-  import { parseTime, relative, type Unit } from '../lib/time'
+  import { epochExact, exactly, fracOf, isoIn, parseTime, relative, weekOf, type Unit } from '../lib/time'
   import { restored, track } from '../lib/session'
 
   const local = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -19,20 +19,32 @@
   const fmt = (ms: number, tz: string) =>
     new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'short' }).format(ms)
 
+  // tick so 'relative' stays true while the tab is open
+  let now = $state(Date.now())
+  $effect(() => { const t = setInterval(() => (now = Date.now()), 1000); return () => clearInterval(t) })
   const parsed = $derived(parseTime(input, unit))
   const valid = $derived(parsed && !isNaN(new Date(parsed.ms).getTime()))
   const rows = $derived.by(() => {
     if (!parsed || !valid) return []
     const ms = parsed.ms
+    const f = fracOf(parsed)
+    const w = weekOf(ms, zone)
     return [
       ['epoch seconds', String(Math.floor(ms / 1000))],
       ['epoch millis', String(Math.round(ms))],
+      ['epoch micros', epochExact(parsed, 6)],
+      ['epoch nanos', epochExact(parsed, 9)],
       ['ISO 8601 (UTC)', new Date(ms).toISOString()],
+      [`ISO 8601 (${zone})`, isoIn(ms, zone, f)],
+      ...(zone !== local ? [[`ISO 8601 (${local}, local)`, isoIn(ms, local, f)]] : []),
+      ['Python / Postgres (UTC)', isoIn(ms, 'UTC', f.padEnd(6, '0').slice(0, 6), ' ')],
+      ['HTTP / RFC 2822', new Date(ms).toUTCString()],
       [zone, fmt(ms, zone)],
       ['UTC', fmt(ms, 'UTC')],
       ...(zone !== local ? [[local + ' (local)', fmt(ms, local)]] : []),
-      ['relative', relative(ms)],
+      ['relative', `${relative(ms, now)} · ${exactly(ms, now)}`],
       ['weekday', new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: zone }).format(ms)],
+      ['ISO week · day of year', `${w.week} · day ${w.day}`],
     ]
   })
 
