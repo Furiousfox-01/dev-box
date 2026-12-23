@@ -1,6 +1,6 @@
 // run: node scripts/columns.check.ts
 import assert from 'node:assert/strict'
-import { parse, format, detect, parseJson } from '../src/lib/columns.ts'
+import { parse, format, detect, parseJson, widest } from '../src/lib/columns.ts'
 
 assert.deepEqual(parse('a,"b,1","c ""q"""\n1,2,3\n', 'auto').rows, [['a', 'b,1', 'c "q"'], ['1', '2', '3']])
 assert.equal(detect('a\tb\tc\n1\t2\t3'), '\t')
@@ -43,5 +43,10 @@ assert.deepEqual(parseJson('[{"p":{"x":1}},{"p":{"y":2}}]'), [['p.x', 'p.y'], ['
 // a long array stays in one cell
 assert.ok(parseJson(`[{"n":[${Array.from({ length: 17 }, (_, i) => i).join(',')}]}]`)?.[0].join() === 'n')
 assert.deepEqual(parse('[{"a":1}]', 'auto', 'a').rows, [['value'], ['1']])
+
+// widest row: a plain loop, so 300k rows don't overflow Math.max(...spread)
+assert.equal(widest([]), 0)
+assert.equal(widest([['a'], ['a', 'b', 'c'], []]), 3)
+assert.equal(widest(Array.from({ length: 300_000 }, () => ['x', 'y'])), 2)
 
 console.log('columns ok')

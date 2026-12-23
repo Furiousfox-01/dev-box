@@ -63,7 +63,9 @@ export function stats(v: unknown): { keys: number; depth: number } {
     if (x && typeof x === 'object') {
       const kids = Array.isArray(x) ? x : Object.values(x)
       if (!Array.isArray(x)) keys += kids.length
-      return 1 + Math.max(0, ...kids.map(walk))
+      let d = 0 // a loop, not Math.max(...kids): spreading 100k+ items overflows the stack
+      for (const k of kids) d = Math.max(d, walk(k))
+      return 1 + d
     }
     return 0
   }

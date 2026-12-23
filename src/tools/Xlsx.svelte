@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Sheet } from '@lucide/svelte'
   import { cleared } from '../lib/toast.svelte'
-  import { parse, format, type Delim } from '../lib/columns'
+  import { parse, format, widest, type Delim } from '../lib/columns'
   import { buildXlsx, readXlsx, colName, cleanSheetName, type Cell } from '../lib/xlsx'
   import { saveBlob } from '../lib/png'
   import { restored, track } from '../lib/session'
@@ -38,7 +38,7 @@
     return () => clearTimeout(timer)
   })
 
-  const width = $derived(Math.max(0, ...(grid?.rows ?? []).map((x) => x.length)))
+  const width = $derived(widest(grid?.rows ?? []))
   const save = () => bytes && saveBlob(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), (name.trim() || 'data') + '.xlsx')
 
   async function openFile(f: File | undefined) {

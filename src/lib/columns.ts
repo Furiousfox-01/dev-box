@@ -2,6 +2,13 @@
 
 export type Delim = 'auto' | ',' | '\t' | ';' | '|' | 'space' | 'json'
 
+/** Length of the longest row. A loop, not Math.max(...rows), which overflows the stack past ~100k rows. */
+export function widest(rows: ArrayLike<unknown>[]): number {
+  let w = 0
+  for (const r of rows) if (r.length > w) w = r.length
+  return w
+}
+
 /** Quote-aware split of the whole text into rows of cells (RFC 4180 style, "" escapes a quote). */
 export function parseDelimited(text: string, d: string): string[][] {
   const rows: string[][] = []
