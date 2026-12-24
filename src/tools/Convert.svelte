@@ -2,23 +2,26 @@
   import { cleared } from '../lib/toast.svelte'
   import Copy from '../components/Copy.svelte'
   import { download } from '../lib/logs'
-  import { FMTS, convert, detect, type Fmt } from '../lib/convert'
+  import { FMTS, ROOT_KEY, detect, parseAs, stringifyAs, type Fmt } from '../lib/convert'
   import { restored, track } from '../lib/session'
 
-  const r = restored<{ input: string; from: string; to: Fmt; indent: string }>('convert')
+  const r = restored<{ input: string; from: string; to: Fmt; indent: string; rootKey?: string }>('convert')
   let input = $state(r?.input ?? '')
   let from = $state<'auto' | Fmt>((r?.from as Fmt) ?? 'auto')
   let to = $state<Fmt>(r?.to ?? 'yaml')
   let indent = $state(r?.indent ?? '2')
-  $effect(() => track('convert', { input, from, to, indent }))
+  let rootKey = $state(r?.rootKey ?? ROOT_KEY)
+  $effect(() => track('convert', { input, from, to, indent, rootKey }))
 
   const src = $derived<Fmt>(from === 'auto' ? detect(input) : from)
   const res = $derived.by(() => {
-    if (!input.trim()) return { out: '', err: '' }
+    if (!input.trim()) return { out: '', err: '', wrapped: false }
     try {
-      return { out: convert(input, src, to, +indent), err: '' }
+      const v = parseAs(input, src)
+      // TOML has no top-level array: stringifyAs wraps it under rootKey, so say so
+      return { out: stringifyAs(v, to, +indent, rootKey), err: '', wrapped: to === 'toml' && Array.isArray(v) }
     } catch (e) {
-      return { out: '', err: e instanceof Error ? e.message : String(e) }
+      return { out: '', err: e instanceof Error ? e.message : String(e), wrapped: false }
     }
   })
 
@@ -71,6 +74,12 @@
   </div>
   <div class="pane">
     <div class="pane-label">output · {to}</div>
+    {#if res.wrapped}
+      <div class="msgline">
+        TOML can't start with an array, so it's wrapped under
+        <input bind:value={rootKey} spellcheck="false" style="width:10ch;" aria-label="key for the top-level array" />
+      </div>
+    {/if}
     <pre class="out">{res.out}</pre>
   </div>
 </div>

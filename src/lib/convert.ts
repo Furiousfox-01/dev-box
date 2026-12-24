@@ -13,14 +13,18 @@ export function parseAs(text: string, fmt: Fmt): unknown {
 // TOML parses big ints as bigint, which JSON/YAML writers can't take: keep them exact as strings
 const plain = (_: string, v: unknown) => (typeof v === 'bigint' ? (Number.isSafeInteger(Number(v)) ? Number(v) : v.toString()) : v)
 
-export function stringifyAs(v: unknown, fmt: Fmt, indent = 2): string {
+/** TOML documents are tables, so a top-level array gets wrapped under this key (`[[items]]` for objects). */
+export const ROOT_KEY = 'items'
+
+export function stringifyAs(v: unknown, fmt: Fmt, indent = 2, rootKey = ROOT_KEY): string {
   if (fmt === 'json') return JSON.stringify(v, plain, indent) ?? ''
   const clean = JSON.parse(JSON.stringify(v, plain)) // drop Date class instances etc; dates become ISO strings
   if (fmt === 'yaml') return yamlStringify(clean, { indent: indent || 2 })
-  if (clean === null || typeof clean !== 'object' || Array.isArray(clean)) throw new Error('TOML needs an object at the top level')
-  const at = findNull(clean, '')
+  if (clean === null || typeof clean !== 'object') throw new Error('TOML needs an object or array at the top level')
+  const doc = Array.isArray(clean) ? { [rootKey.trim() || ROOT_KEY]: clean } : clean
+  const at = findNull(doc, '')
   if (at !== null) throw new Error(`TOML has no null (at ${at || 'the top level'}); the writer would silently drop it`)
-  return tomlStringify(clean)
+  return tomlStringify(doc)
 }
 
 function findNull(v: unknown, path: string): string | null {
@@ -49,6 +53,6 @@ export function detect(text: string): Fmt {
   return 'yaml'
 }
 
-export function convert(text: string, from: Fmt, to: Fmt, indent = 2): string {
-  return stringifyAs(parseAs(text, from), to, indent)
+export function convert(text: string, from: Fmt, to: Fmt, indent = 2, rootKey = ROOT_KEY): string {
+  return stringifyAs(parseAs(text, from), to, indent, rootKey)
 }

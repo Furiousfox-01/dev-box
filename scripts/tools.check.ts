@@ -17,7 +17,7 @@ assert.equal(detect('a: 1\nb:\n  - x'), 'yaml')
 assert.equal(JSON.stringify(parseAs(convert('a: 1\nb:\n  - x\n  - y\nc: {d: true}', 'yaml', 'toml'), 'toml')), '{"a":1,"b":["x","y"],"c":{"d":true}}')
 assert.equal(convert('[t]\nn = 9007199254740993', 'toml', 'json', 0), '{"t":{"n":"9007199254740993"}}', 'bigint stays exact')
 assert.throws(() => convert('{"a":null}', 'json', 'toml'), /null/)
-assert.throws(() => convert('[1,2]', 'json', 'toml'), /object/)
+assert.throws(() => convert('42', 'json', 'toml'), /object or array/)
 assert.match(convert('{"d":"x"}', 'json', 'yaml'), /^d: x/)
 
 // ---- sql
