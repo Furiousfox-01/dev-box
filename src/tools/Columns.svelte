@@ -2,7 +2,7 @@
   import { cleared, show } from '../lib/toast.svelte'
   import { copy } from '../lib/clipboard'
   import { download } from '../lib/logs'
-  import { parse, format, jsonRoots, type Delim, type OutFmt } from '../lib/columns'
+  import { parse, format, jsonRoots, widest, type Delim, type OutFmt } from '../lib/columns'
   import { runJq } from '../lib/jq'
   import { restored, track } from '../lib/session'
 
@@ -68,7 +68,7 @@
   })
 
   const parsed = $derived(parse(jqActive ? jqOut : text, delim, isPath ? q : ''))
-  const width = $derived(Math.max(0, ...parsed.rows.map((x) => x.length)))
+  const width = $derived(widest(parsed.rows))
   // json keys are always the header row
   const hasHead = $derived(header || parsed.delim === 'json')
   const head = $derived(Array.from({ length: width }, (_, i) => (hasHead && parsed.rows[0]?.[i]) || 'col ' + (i + 1)))

@@ -1,4 +1,5 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate'
+import { widest } from './columns.ts'
 
 export interface Cell {
   v: string
@@ -26,7 +27,7 @@ export const cleanSheetName = (s: string) => s.replace(/[\[\]:*?/\\]/g, ' ').tri
 /** Build an .xlsx. Text that looks like a formula is stored as a string, so opening the file never runs anything. */
 export function buildXlsx(rows: string[][], header: boolean, sheet = 'Sheet1'): Uint8Array {
   if (rows.length > MAX_ROWS) throw new Error(`Excel allows ${MAX_ROWS.toLocaleString()} rows; this has ${rows.length.toLocaleString()}`)
-  const width = Math.max(0, ...rows.map((r) => r.length))
+  const width = widest(rows)
   if (width > MAX_COLS) throw new Error(`Excel allows ${MAX_COLS.toLocaleString()} columns; this has ${width.toLocaleString()}`)
 
   const widths = Array.from({ length: width }, (_, c) => Math.min(60, Math.max(8, ...rows.slice(0, 1000).map((r) => Math.min(60, Math.max(...(r[c] ?? '').split('\n').map((l) => [...l].length), 0)) + 2))))

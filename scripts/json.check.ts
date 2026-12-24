@@ -1,6 +1,6 @@
 // run: node scripts/json.check.ts
 import assert from 'node:assert/strict'
-import { unsafeNumbers, sortKeys, describeError, colorize } from '../src/lib/json.ts'
+import { unsafeNumbers, sortKeys, describeError, colorize, stats } from '../src/lib/json.ts'
 import { parseTime } from '../src/lib/time.ts'
 
 assert.deepEqual(unsafeNumbers('{"id":12345678901234567890,"ok":9007199254740991,"s":"99999999999999999999","f":1.5e300}'), ['12345678901234567890'])
@@ -18,6 +18,8 @@ assert.ok(colorize('{"k":"v<b>"}').includes('&lt;b&gt;'), 'strings are escaped')
 // forced units override the size guess
 assert.equal(parseTime('1700000000', 'ms')!.ms, 1700000000)
 assert.equal(parseTime('1700000000000', 's')!.ms, 1700000000000 * 1000)
+assert.deepEqual(stats({ a: [1, { b: 2 }], c: 3 }), { keys: 3, depth: 3 })
+assert.deepEqual(stats(Array(300_000).fill(0)), { keys: 0, depth: 1 }, 'huge arrays do not overflow the stack')
 console.log('json ok')
 
 // timestamps inside JSON values

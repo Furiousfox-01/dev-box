@@ -120,6 +120,7 @@ import { buildXlsx, readXlsx, colName, cleanSheetName } from '../src/lib/xlsx.ts
   assert.deepEqual([colName(0), colName(25), colName(26), colName(701), colName(702)], ['A', 'Z', 'AA', 'ZZ', 'AAA'])
   assert.equal(cleanSheetName('x'.repeat(40)).length, 31)
   assert.throws(() => buildXlsx([Array(16385).fill('x')], false), /columns/)
+  assert.ok(buildXlsx(Array.from({ length: 300_000 }, () => []), false).length > 0, '300k rows do not overflow the stack')
   assert.throws(() => readXlsx(new Uint8Array([1, 2, 3])), /valid/)
   // Excel-style: shared strings with rich text, a t="s" cell, a skipped (empty) cell
   const { zipSync, strToU8 } = await import('fflate')
